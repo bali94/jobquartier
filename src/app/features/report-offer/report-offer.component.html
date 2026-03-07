@@ -1,0 +1,37 @@
+<div class="flex items-center justify-center min-h-screen bg-gray-100 p-4">
+  <div class="px-8 py-6 mt-4 text-left bg-white shadow-lg w-full md:w-2/3 lg:w-1/2">
+    <h3 class="text-2xl font-bold text-center mb-6">Report Offer: {{ offerTitle }}</h3>
+    <form [formGroup]="reportForm" (ngSubmit)="onSubmit()">
+      <div class="mb-4">
+        <label for="reason" class="block text-gray-700 text-sm font-bold mb-2">Reason for Report</label>
+        <select id="reason" formControlName="reason"
+                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+          <option value="">Select a Reason</option>
+          @for (reason of reportReasons; track reason) {
+            <option [value]="reason">{{ reason | titlecase | replaceUnderscore }}</option>
+          }
+        </select>
+        <div *ngIf="reportForm.get('reason')?.invalid && reportForm.get('reason')?.touched"
+             class="text-red-500 text-xs mt-1">
+          Reason is required.
+        </div>
+      </div>
+      <div class="mb-4">
+        <label for="message" class="block text-gray-700 text-sm font-bold mb-2">Additional Message (Optional)</label>
+        <textarea id="message" formControlName="message" rows="4"
+                  class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                  placeholder="Provide more details about your report..."></textarea>
+      </div>
+
+      <div class="flex items-baseline justify-between mt-6">
+        <button type="submit" [disabled]="reportForm.invalid"
+                class="px-4 py-2 text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 focus:outline-none focus:shadow-outline">
+          Submit Report
+        </button>
+        <a [routerLink]="['/offers', offerId]" class="inline-block align-baseline font-bold text-sm text-blue-500 hover:text-blue-800">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,99 @@
+<div class="container mx-auto p-4">
+  <ng-container *ngIf="(offer$ | async) as offer">
+    <div class="bg-white shadow-md rounded-lg p-6 mb-8">
+      <h2 class="text-3xl font-bold mb-4 text-primary">{{ offer.title }}</h2>
+      <p class="text-gray-700 text-lg mb-4">{{ offer.description }}</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div>
+          <p class="text-gray-600 font-semibold">Category:</p>
+          <p class="text-gray-800">{{ offer.category }}</p>
+        </div>
+        <div>
+          <p class="text-gray-600 font-semibold">Location:</p>
+          <p class="text-gray-800">{{ offer.city }}, {{ offer.commune }}</p>
+          @if (offer.address) {
+            <p class="text-gray-800 text-sm">{{ offer.address }}</p>
+          }
+        </div>
+        <div>
+          <p class="text-gray-600 font-semibold">Job Date & Time:</p>
+          <p class="text-gray-800">{{ offer.jobDate.toDate() | date:'fullDate' }}</p>
+          <p class="text-gray-800 text-sm">{{ offer.startTime }} - {{ offer.endTime }}</p>
+        </div>
+        <div>
+          <p class="text-gray-600 font-semibold">Payment:</p>
+          <p class="text-gray-800 text-xl font-bold">{{ offer.price | currency:'USD':'symbol':'1.0-2' }} / {{ offer.paymentType | titlecase }}</p>
+        </div>
+        <div>
+          <p class="text-gray-600 font-semibold">Workers Needed:</p>
+          <p class="text-gray-800">{{ offer.workersNeeded }}</p>
+        </div>
+        <div>
+          <p class="text-gray-600 font-semibold">Contact Phone:</p>
+          <p class="text-gray-800">{{ offer.contactPhone }}</p>
+        </div>
+        <div>
+          <p class="text-gray-600 font-semibold">Status:</p>
+          <p class="text-gray-800">{{ offer.status | titlecase }}</p>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center mt-6">
+        <a [routerLink]="['/offers']"
+           class="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+          Back to Offers
+        </a>
+        <a [routerLink]="['/apply', offer.id]"
+           class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+          Apply Now
+        </a>
+        <a [routerLink]="['/report-offer', offer.id]" [queryParams]="{ offerTitle: offer.title }"
+           class="ml-2 px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+          Report Offer
+        </a>
+      </div>
+    </div>
+
+    <!-- Applications for this Offer (Owner View) -->
+    <div *ngIf="isOfferOwner" class="bg-white shadow-md rounded-lg p-6 mt-8">
+      <h3 class="text-2xl font-bold mb-4">Applications for Your Offer</h3>
+      <ng-container *ngIf="(applications$ | async) as applications">
+        @if (applications.length > 0) {
+          @for (app of applications; track app.id) {
+            <div class="border-b border-gray-200 pb-4 mb-4 last:border-b-0 last:pb-0 last:mb-0">
+              <p class="text-lg font-semibold">{{ app.name }} <span class="text-gray-500 text-sm">({{ app.status | titlecase }})</span></p>
+              <p class="text-gray-700">Phone: {{ app.phone }}</p>
+              <p *ngIf="app.message" class="text-gray-700 text-sm mt-1">Message: {{ app.message }}</p>
+              <p class="text-gray-500 text-xs">Applied on: {{ app.createdAt.toDate() | date:'short' }}</p>
+              <div class="mt-2 flex space-x-2">
+                @if (app.status === 'PENDING') {
+                  <button (click)="acceptApplication(offer.id!, app.id!, app.name)"
+                          class="px-3 py-1 bg-green-500 hover:bg-green-600 text-white text-sm rounded focus:outline-none focus:shadow-outline">
+                    Accept
+                  </button>
+                  <button (click)="rejectApplication(app.id!, app.name)"
+                          class="px-3 py-1 bg-red-500 hover:bg-red-600 text-white text-sm rounded focus:outline-none focus:shadow-outline">
+                    Reject
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="text-center text-gray-600 mt-4">
+            No applications yet for this offer.
+          </div>
+        }
+      </ng-container>
+      <div *ngIf="!(applications$ | async)" class="text-center text-gray-600 mt-4">
+        Loading applications...
+      </div>
+    </div>
+  </ng-container>
+  @if (!(offer$ | async)) { <!-- This checks if the observable has not emitted yet, indicating loading or not found -->
+    <div class="text-center text-gray-600 text-lg mt-10">
+      <p>Loading offer details or offer not found...</p>
+    </div>
+  }
+</div>

@@ -10,4 +10,5 @@ export interface User {
   city?: string;
   commune?: string;
   description?: string;
+  isAdmin?: boolean; // New property to identify admin users
 }

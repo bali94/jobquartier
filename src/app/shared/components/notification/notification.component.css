@@ -1,0 +1,22 @@
+/* Basic styles for the notification component */
+.notification-container {
+  min-width: 250px;
+  max-width: 350px;
+}
+
+.notification-success {
+  background-color: #28a745; /* Green */
+}
+
+.notification-error {
+  background-color: #dc3545; /* Red */
+}
+
+.notification-info {
+  background-color: #17a2b8; /* Blue */
+}
+
+.notification-warning {
+  background-color: #ffc107; /* Yellow */
+  color: #343a40; /* Dark text for warning */
+}

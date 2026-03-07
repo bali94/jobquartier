@@ -31,6 +31,7 @@ export class AuthService {
           email: firebaseUser.email!,
           name: name,
           phone: phone,
+          isAdmin: false // Default to false for new registrations
         };
         await this.createUserProfile(userProfile);
         return userProfile;
@@ -75,6 +76,7 @@ export class AuthService {
               name: firebaseUser.displayName || 'Google User', // Use display name from Google
               phone: firebaseUser.phoneNumber || '', // Phone number might not be available from Google
               photoURL: firebaseUser.photoURL || '',
+              isAdmin: false // Default to false for new Google sign-ups
             };
             await this.createUserProfile(userProfile);
           }
@@ -105,9 +107,21 @@ export class AuthService {
    * Creates or updates a user's profile in Firestore.
    * @param user The user object to store.
    */
-  private async createUserProfile(user: User): Promise<void> {
+  async createUserProfile(user: User): Promise<void> {
     const userRef = doc(this.firestore, `users/${user.uid}`);
-    return setDoc(userRef, user, { merge: true }); // Use merge to update if exists, create if not
+    // Ensure isAdmin is set when creating/updating the profile
+    const userDataToStore = { ...user, isAdmin: user.isAdmin ?? false }; // Ensure isAdmin is explicitly set, default to false if undefined
+    return setDoc(userRef, userDataToStore, { merge: true }); // Use merge to update if exists, create if not
+  }
+
+  /**
+   * Updates a user's profile in Firestore.
+   * @param uid The user's UID.
+   * @param userData The partial user data to update.
+   */
+  async updateUserProfile(uid: string, userData: Partial<User>): Promise<void> {
+    const userRef = doc(this.firestore, `users/${uid}`);
+    return setDoc(userRef, userData, { merge: true });
   }
 
   /**
