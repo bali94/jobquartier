@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Firestore, collection, collectionData, doc, docData, addDoc, updateDoc, query, where, Timestamp } from '@angular/fire/firestore';
+import { Firestore, collection, collectionData, doc, docData, addDoc, updateDoc, query, where, Timestamp, deleteDoc } from '@angular/fire/firestore';
 import { Observable, from } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Application } from '../models/application.model';
@@ -71,5 +71,15 @@ export class ApplicationService {
   updateApplicationStatus(applicationId: string, status: 'ACCEPTED' | 'REJECTED'): Promise<void> {
     const applicationDoc = doc(this.firestore, `applications/${applicationId}`);
     return updateDoc(applicationDoc, { status: status, updatedAt: Timestamp.now() });
+  }
+
+  /**
+   * Deletes a job application from Firestore.
+   * @param applicationId The ID of the application to delete.
+   * @returns A Promise that resolves when the deletion is complete.
+   */
+  deleteApplication(applicationId: string): Promise<void> {
+    const applicationDoc = doc(this.firestore, `applications/${applicationId}`);
+    return deleteDoc(applicationDoc);
   }
 }

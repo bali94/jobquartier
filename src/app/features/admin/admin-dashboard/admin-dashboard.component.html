@@ -1,60 +1,196 @@
-<div class="container mx-auto p-4">
-  <h2 class="text-3xl font-bold text-center mb-8">Admin Dashboard</h2>
+<div class="flex flex-col md:flex-row min-h-screen bg-gray-100">
+  <!-- Sidebar -->
+  <aside class="w-full md:w-64 bg-gray-800 text-white shadow-lg p-4">
+    <h2 class="text-2xl font-bold mb-6 text-center">Panel Admin</h2>
+    <nav>
+      <ul>
+        <li class="mb-2">
+          <button (click)="setActiveTab('pending_offers')"
+                  [class.bg-gray-700]="activeTab === 'pending_offers'"
+                  class="w-full text-left px-4 py-2 rounded hover:bg-gray-700 focus:outline-none focus:shadow-outline transition-colors duration-200">
+            Offres en attente d'approbation
+          </button>
+        </li>
+        <li class="mb-2">
+          <button (click)="setActiveTab('all_offers')"
+                  [class.bg-gray-700]="activeTab === 'all_offers'"
+                  class="w-full text-left px-4 py-2 rounded hover:bg-gray-700 focus:outline-none focus:shadow-outline transition-colors duration-200">
+            Toutes les offres
+          </button>
+        </li>
+        <li class="mb-2">
+          <button (click)="setActiveTab('reports')"
+                  [class.bg-gray-700]="activeTab === 'reports'"
+                  class="w-full text-left px-4 py-2 rounded hover:bg-gray-700 focus:outline-none focus:shadow-outline transition-colors duration-200">
+            Rapports
+          </button>
+        </li>
+        <li class="mb-2">
+          <button (click)="setActiveTab('users')"
+                  [class.bg-gray-700]="activeTab === 'users'"
+                  class="w-full text-left px-4 py-2 rounded hover:bg-gray-700 focus:outline-none focus:shadow-outline transition-colors duration-200">
+            Utilisateurs
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </aside>
 
-  <div *ngIf="isAdmin">
-    <h3 class="text-2xl font-semibold mb-6">Offers Pending Approval</h3>
+  <!-- Main Content Area -->
+  <main class="flex-1 p-4">
+    <div class="bg-white shadow-lg rounded-lg p-6">
+      <h3 class="text-2xl font-bold mb-6 text-center md:text-left">
+        @switch (activeTab) {
+          @case ('pending_offers') { Offres en attente d'approbation }
+          @case ('all_offers') { Toutes les offres }
+          @case ('reports') { Rapports en attente de révision }
+          @case ('users') { Gérer les utilisateurs }
+        }
+      </h3>
 
-    <ng-container *ngIf="(pendingOffers$ | async) as offers">
-      @if (offers.length > 0) {
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          @for (offer of offers; track offer.id) {
-            <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-300">
-              <div class="p-6">
-                <h3 class="text-xl font-semibold mb-2 text-primary">{{ offer.title }}</h3>
-                <p class="text-gray-600 mb-4">{{ offer.description.substring(0, 100) }}...</p>
-                <div class="flex items-center text-gray-700 mb-2">
-                  <span class="material-icons text-lg mr-2">category</span>
-                  <span>{{ offer.category }}</span>
+      <!-- Content for Offers Pending Approval -->
+      <ng-container *ngIf="activeTab === 'pending_offers'">
+        <ng-container *ngIf="(pendingOffers$ | async) as offers">
+          @if (offers.length > 0) {
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              @for (offer of offers; track offer.id) {
+                <div class="bg-white rounded-lg shadow-md overflow-hidden transition-shadow duration-300">
+                  <div class="p-6">
+                    <h4 class="text-lg font-semibold mb-2 text-primary">{{ offer.title }}</h4>
+                    <p class="text-gray-600 mb-4">{{ offer.description.substring(0, 100) }}...</p>
+                    <p class="text-gray-600 text-sm">Statut: {{ offer.status | translateEnum }}</p>
+                    <div class="mt-4 flex justify-between">
+                      <button (click)="approveOffer(offer.id!, offer.title)"
+                              class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+                        Approuver
+                      </button>
+                      <button (click)="rejectOffer(offer.id!, offer.title)"
+                              class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+                        Rejeter
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <div class="flex items-center text-gray-700 mb-2">
-                  <span class="material-icons text-lg mr-2">location_on</span>
-                  <span>{{ offer.city }}, {{ offer.commune }}</span>
-                </div>
-                <div class="flex items-center text-gray-700 mb-2">
-                  <span class="material-icons text-lg mr-2">event</span>
-                  <span>{{ offer.jobDate.toDate() | date:'mediumDate' }}</span>
-                </div>
-                <div class="flex items-center text-gray-700 mb-4">
-                  <span class="material-icons text-lg mr-2">payments</span>
-                  <span class="font-bold text-lg">{{ offer.price | currency:'USD':'symbol':'1.0-2' }} / {{ offer.paymentType | titlecase }}</span>
-                </div>
-                <div class="mt-4 flex justify-between">
-                  <button (click)="approveOffer(offer.id!, offer.title)"
-                          class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
-                    Approve
-                  </button>
-                  <button (click)="rejectOffer(offer.id!, offer.title)"
-                          class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
-                    Reject
-                  </button>
-                </div>
-              </div>
+              }
+            </div>
+          } @else {
+            <div class="text-center text-gray-600 text-lg mt-10">
+              Aucune offre en attente d'approbation.
             </div>
           }
+        </ng-container>
+        <div *ngIf="!(pendingOffers$ | async)" class="text-center text-gray-600 text-lg mt-10">
+          Chargement des offres en attente...
         </div>
-      } @else {
-        <div class="text-center text-gray-600 text-lg mt-10">
-          No offers pending approval.
-        </div>
-      }
-    </ng-container>
-    <div *ngIf="!(pendingOffers$ | async)" class="text-center text-gray-600 text-lg mt-10">
-      Loading pending offers...
-    </div>
-  </div>
+      </ng-container>
 
-  <div *ngIf="!isAdmin" class="text-center text-red-600 text-lg mt-10">
-    <p>Access Denied: You do not have administrator privileges.</p>
-    <a [routerLink]="['/dashboard']" class="text-blue-500 hover:underline mt-4 block">Go to Dashboard</a>
-  </div>
+      <!-- Content for All Offers -->
+      <ng-container *ngIf="activeTab === 'all_offers'">
+        <ng-container *ngIf="(allOffers$ | async) as offers">
+          @if (offers.length > 0) {
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              @for (offer of offers; track offer.id) {
+                <div class="bg-white rounded-lg shadow-md p-6">
+                  <h4 class="text-lg font-semibold mb-2">{{ offer.title }}</h4>
+                  <p class="text-gray-600 text-sm">Statut: {{ offer.status | translateEnum }}</p>
+                  <p class="text-gray-600 text-sm">Prix: {{ offer.price | currency:'XOF':'symbol':'1.0-0' }} / {{ offer.paymentType | translateEnum }}</p>
+                  <p class="text-gray-500 text-xs">Créé par: {{ offer.userId }}</p>
+                  <div class="mt-4 flex justify-between">
+                    <a [routerLink]="['/offers', offer.id]"
+                       class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+                      Voir
+                    </a>
+                    <button (click)="deleteOffer(offer.id!, offer.title)"
+                            class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+                      Supprimer
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="text-center text-gray-600 text-lg mt-10">
+              Aucune offre trouvée.
+            </div>
+          }
+        </ng-container>
+        <div *ngIf="!(allOffers$ | async)" class="text-center text-gray-600 text-lg mt-10">
+          Chargement de toutes les offres...
+        </div>
+      </ng-container>
+
+      <!-- Content for Reports -->
+      <ng-container *ngIf="activeTab === 'reports'">
+        <ng-container *ngIf="(pendingReports$ | async) as reports">
+          @if (reports.length > 0) {
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              @for (report of reports; track report.id) {
+                <div class="bg-white rounded-lg shadow-md p-6">
+                  <h4 class="text-lg font-semibold mb-2">Rapport pour: {{ report.reportType | translateEnum }} (ID: {{ report.reportedOfferId || report.reportedUserId }})</h4>
+                  <p class="text-gray-700">Raison: {{ report.reason | replaceUnderscore | titlecase }}</p>
+                  <p *ngIf="report.message" class="text-gray-600 text-sm mt-1">Message: {{ report.message }}</p>
+                  <p class="text-gray-500 text-xs mt-2">Reporter: {{ report.reporterUserId }}</p>
+                  <p class="text-gray-500 text-xs">Signalé le: {{ report.createdAt.toDate() | date:'medium' }}</p>
+                  <div class="mt-4 flex justify-between">
+                    <button (click)="resolveReport(report.id!)"
+                            class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+                      Résoudre
+                    </button>
+                    <button (click)="dismissReport(report.id!)"
+                            class="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+                      Ignorer
+                    </button>
+                    <a *ngIf="report.reportedOfferId" [routerLink]="['/offers', report.reportedOfferId]"
+                       class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+                      Voir l'offre
+                    </a>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="text-center text-gray-600 text-lg mt-10">
+              Aucun rapport en attente de révision.
+            </div>
+          }
+        </ng-container>
+        <div *ngIf="!(pendingReports$ | async)" class="text-center text-gray-600 text-lg mt-10">
+          Chargement des rapports...
+        </div>
+      </ng-container>
+
+      <!-- Content for Users -->
+      <ng-container *ngIf="activeTab === 'users'">
+        <ng-container *ngIf="(allUsers$ | async) as users">
+          @if (users.length > 0) {
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              @for (user of users; track user.uid) {
+                <div class="bg-white rounded-lg shadow-md p-6">
+                  <h4 class="text-lg font-semibold mb-2">{{ user.name || user.email }}</h4>
+                  <p class="text-gray-600 text-sm">Email: {{ user.email }}</p>
+                  <p class="text-gray-600 text-sm">Statut: {{ user.isBlocked ? 'Bloqué' : 'Actif' }}</p>
+                  <div class="mt-4 flex justify-between">
+                    <button (click)="toggleUserBlockStatus(user.uid, user.isBlocked!, user.name || user.email)"
+                            class="px-4 py-2 text-white font-bold rounded focus:outline-none focus:shadow-outline"
+                            [ngClass]="user.isBlocked ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'">
+                      {{ user.isBlocked ? 'Débloquer' : 'Bloquer' }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="text-center text-gray-600 text-lg mt-10">
+              Aucun utilisateur trouvé.
+            </div>
+          }
+        </ng-container>
+        <div *ngIf="!(allUsers$ | async)" class="text-center text-gray-600 text-lg mt-10">
+          Chargement des utilisateurs...
+        </div>
+      </ng-container>
+    </div>
+
+
+  </main>
 </div>

@@ -1,155 +1,291 @@
-<div class="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
-  <div class="bg-white shadow-lg rounded-lg p-8 w-full max-w-4xl">
-    <h3 class="text-3xl font-bold text-center mb-6 text-primary">Your Dashboard</h3>
-
-    <div *ngIf="currentUser" class="mb-8">
-      <!-- Profile Section -->
-      <div class="border-b pb-4 mb-4 flex justify-between items-center">
-        <h4 class="text-xl font-semibold">Your Profile</h4>
-        <button (click)="toggleEditMode()"
-                class="px-4 py-2 text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:shadow-outline">
-          {{ editMode ? 'Cancel Edit' : 'Edit Profile' }}
-        </button>
-      </div>
-
-      <div *ngIf="!editMode">
-        <p class="text-lg">Hello, <span class="font-semibold">{{ userProfile?.name || currentUser.displayName || currentUser.email }}</span>!</p>
-        <p *ngIf="userProfile?.email">Email: {{ userProfile?.email }}</p>
-        <p *ngIf="userProfile?.phone">Phone: {{ userProfile?.phone }}</p>
-        <p *ngIf="userProfile?.city">City: {{ userProfile?.city }}</p>
-        <p *ngIf="userProfile?.commune">Commune: {{ userProfile?.commune }}</p>
-        <p *ngIf="userProfile?.description">Description: {{ userProfile?.description }}</p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <a [routerLink]="['/create-offer']"
-             class="px-4 py-2 text-white bg-green-600 rounded-lg hover:bg-green-700 focus:outline-none focus:shadow-outline">
-            Create Offer
-          </a>
-          <a *ngIf="userProfile?.isAdmin" [routerLink]="['/admin']"
-             class="px-4 py-2 text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:shadow-outline">
-            Admin Panel
-          </a>
-          <button (click)="seedOffers()"
-                  class="px-4 py-2 text-white bg-purple-600 rounded-lg hover:bg-purple-700 focus:outline-none focus:shadow-outline">
-            Seed Sample Offers
+<div class="flex flex-col md:flex-row min-h-screen bg-gray-100">
+  <!-- Sidebar -->
+  <aside class="w-full md:w-64 bg-gray-800 text-white shadow-lg p-4">
+    <h2 class="text-2xl font-bold mb-6 text-center">Votre Tableau de Bord</h2>
+    <nav>
+      <ul>
+        <li class="mb-2">
+          <button (click)="setActiveTab('profile')" [class.bg-gray-700]="activeTab === 'profile'"
+            class="w-full text-left px-4 py-2 rounded hover:bg-gray-700 focus:outline-none focus:shadow-outline transition-colors duration-200">
+            Profil
           </button>
+        </li>
+        <li class="mb-2">
+          <button (click)="setActiveTab('my_offers')" [class.bg-gray-700]="activeTab === 'my_offers'"
+            class="w-full text-left px-4 py-2 rounded hover:bg-gray-700 focus:outline-none focus:shadow-outline transition-colors duration-200">
+            Mes Offres
+          </button>
+        </li>
+        <li class="mb-2">
+          <button (click)="setActiveTab('my_applications')" [class.bg-gray-700]="activeTab === 'my_applications'"
+            class="w-full text-left px-4 py-2 rounded hover:bg-gray-700 focus:outline-none focus:shadow-outline transition-colors duration-200">
+            Mes Candidatures
+          </button>
+        </li>
+        <li *ngIf="userProfile?.isAdmin" class="mb-2">
+          <a [routerLink]="['/admin']"
+            class="w-full text-left px-4 py-2 rounded hover:bg-gray-700 focus:outline-none focus:shadow-outline transition-colors duration-200 block">
+            Panel Admin
+          </a>
+        </li>
+        <li class="mb-2">
+          <a [routerLink]="['/offers']"
+            class="w-full text-left px-4 py-2 rounded hover:bg-gray-700 focus:outline-none focus:shadow-outline transition-colors duration-200 block">
+            Parcourir les Offres
+          </a>
+        </li>
+        <li class="mb-2">
+          <a [routerLink]="['/create-offer']"
+            class="w-full text-left px-4 py-2 rounded hover:bg-gray-700 focus:outline-none focus:shadow-outline transition-colors duration-200 block">
+            Créer une Offre
+          </a>
+        </li>
+        <li class="mt-4">
           <button (click)="logout()"
-                  class="px-4 py-2 text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:shadow-outline">
-            Logout
+            class="w-full text-left px-4 py-2 bg-red-600 rounded hover:bg-red-700 focus:outline-none focus:shadow-outline transition-colors duration-200">
+            Se Déconnecter
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 p-4">
+    <div *ngIf="currentUser" class="bg-white shadow-lg rounded-lg p-6 w-full">
+      <h3 class="text-2xl font-bold mb-6 text-center md:text-left">
+        @switch (activeTab) {
+        @case ('profile') { Votre Profil }
+        @case ('my_offers') { Mes Offres }
+        @case ('my_applications') { Mes Candidatures }
+        }
+      </h3>
+
+      <!-- Profile Content -->
+      <ng-container *ngIf="activeTab === 'profile'">
+        <div class="border-b pb-4 mb-4 flex justify-between items-center">
+          <h4 class="text-xl font-semibold">Vos Informations</h4>
+          <button (click)="toggleEditMode()"
+            class="px-4 py-2 text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:shadow-outline">
+            {{ editMode ? "Annuler l'édition" : 'Modifier le Profil' }}
           </button>
         </div>
-      </div>
 
-      <div *ngIf="editMode" class="mt-4 p-4 border rounded-lg bg-gray-50">
-        <h4 class="text-xl font-semibold mb-4">Edit Your Profile</h4>
-        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="space-y-4">
-          <div>
-            <label for="name" class="block text-gray-700 text-sm font-bold mb-1">Name</label>
-            <input type="text" id="name" formControlName="name"
-                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-            <div *ngIf="profileForm.get('name')?.invalid && profileForm.get('name')?.touched"
-                 class="text-red-500 text-xs mt-1">
-              Name is required.
+        <div *ngIf="!editMode">
+          <div class="flex items-center mb-4">
+            @if (userProfile?.profileImageUrl) {
+            <img [src]="userProfile!.profileImageUrl" alt="Image de Profil"
+              class="w-24 h-24 rounded-full object-cover mr-4">
+            } @else {
+            <div
+              class="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-6xl mr-4">
+              <span class="material-icons"></span>
             </div>
-          </div>
-          <div>
-            <label for="phone" class="block text-gray-700 text-sm font-bold mb-1">Phone Number</label>
-            <input type="text" id="phone" formControlName="phone"
-                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-            <div *ngIf="profileForm.get('phone')?.invalid && profileForm.get('phone')?.touched"
-                 class="text-red-500 text-xs mt-1">
-              Phone Number is required.
-            </div>
-          </div>
-          <div>
-            <label for="city" class="block text-gray-700 text-sm font-bold mb-1">City</label>
-            <input type="text" id="city" formControlName="city"
-                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-          </div>
-          <div>
-            <label for="commune" class="block text-gray-700 text-sm font-bold mb-1">Commune</label>
-            <input type="text" id="commune" formControlName="commune"
-                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-          </div>
-          <div>
-            <label for="description" class="block text-gray-700 text-sm font-bold mb-1">Description</label>
-            <textarea id="description" formControlName="description" rows="3"
-                      class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"></textarea>
-          </div>
-          <div>
-            <label for="photoURL" class="block text-gray-700 text-sm font-bold mb-1">Profile Picture URL</label>
-            <input type="text" id="photoURL" formControlName="photoURL"
-                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-          </div>
-          <div class="flex justify-between mt-6">
-            <button type="submit" [disabled]="profileForm.invalid"
-                    class="px-4 py-2 text-white bg-green-600 rounded-lg hover:bg-green-700 focus:outline-none focus:shadow-outline">
-              Save Changes
+            }
+            <div>
+              <p class="text-lg">Bonjour, <span class="font-semibold">{{ userProfile?.name || currentUser.displayName ||
+                  currentUser.email }}</span>!</p>
+              <p *ngIf="userProfile?.email">Email: {{ userProfile?.email }}</p>
+              <p *ngIf="userProfile?.phone">Téléphone: {{ userProfile?.phone }}</p>
+              <p *ngIf="userProfile?.phoneNumberVerified" class="text-green-600 text-sm">Téléphone vérifié <span
+                  class="material-icons text-base align-middle">check_circle</span></p>
+              <p *ngIf="userProfile?.city">Ville: {{ userProfile?.city }}</p>
+              <p *ngIf="userProfile?.commune">Commune: {{ userProfile?.commune }}</p>
+              <p *ngIf="userProfile?.description">Description: {{ userProfile?.description }}</p>
+              @if (userProfile?.workCities &&  userProfile!.workCities!.length > 0) {
+                <p class="text-gray-700">Villes de travail: {{ userProfile!.workCities!.join(', ') }}</p>
+              }
+              </div>          </div>
+         <!--  <div class="mt-4 flex flex-wrap gap-2">
+            <button (click)="seedOffers()"
+              class="px-4 py-2 text-white bg-purple-600 rounded-lg hover:bg-purple-700 focus:outline-none focus:shadow-outline">
+              Créer des Offres d'Exemple
             </button>
-            <button type="button" (click)="toggleEditMode()"
-                    class="px-4 py-2 text-white bg-gray-500 rounded-lg hover:bg-gray-600 focus:outline-none focus:shadow-outline">
-              Cancel
-            </button>
+          </div> -->
+          <div *ngIf="userProfile?.phone && !userProfile?.phoneNumberVerified" class="mt-4 flex flex-wrap gap-2">
+            <a [routerLink]="['/phone-verification']"
+              class="px-4 py-2 text-white bg-orange-600 rounded-lg hover:bg-orange-700 focus:outline-none focus:shadow-outline">
+              Vérifier le Numéro de Téléphone
+            </a>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
 
-    <!-- My Offers Section -->
-    <div class="mt-8 border-b pb-4 mb-4">
-      <h4 class="text-2xl font-bold">My Offers</h4>
-    </div>
-    <ng-container *ngIf="(userOffers$ | async) as offers">
-      @if (offers.length > 0) {
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          @for (offer of offers; track offer.id) {
+        <div *ngIf="editMode" class="mt-4 p-4 border rounded-lg bg-gray-50">
+          <h4 class="text-xl font-semibold mb-4">Modifier Votre Profil</h4>
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="space-y-4">
+            <div>
+              <label for="name" class="block text-gray-700 text-sm font-bold mb-1">Nom</label>
+              <input type="text" id="name" formControlName="name"
+                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+              <div *ngIf="profileForm.get('name')?.invalid && profileForm.get('name')?.touched"
+                class="text-red-500 text-xs mt-1">
+                Le nom est requis.
+              </div>
+            </div>
+            <div>
+              <label for="phone" class="block text-gray-700 text-sm font-bold mb-1">Numéro de Téléphone</label>
+              <input type="text" id="phone" formControlName="phone"
+                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+              <div *ngIf="profileForm.get('phone')?.invalid && profileForm.get('phone')?.touched"
+                class="text-red-500 text-xs mt-1">
+                Le numéro de téléphone est requis.
+              </div>
+            </div>
+            <div>
+              <label for="city" class="block text-gray-700 text-sm font-bold mb-1">Ville</label>
+              <select id="city" formControlName="city"
+                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                <option value="">Sélectionner une Ville</option>
+                @for (cityOption of availableCities; track cityOption) {
+                <option [value]="cityOption">{{ cityOption }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label for="commune" class="block text-gray-700 text-sm font-bold mb-1">Commune</label>
+              <ng-container *ngIf="selectedCity === 'Abidjan'">
+                <select id="commune" formControlName="commune"
+                  class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                  <option value="">Sélectionner une Commune</option>
+                  @for (communeOption of communesAbidjan; track communeOption) {
+                  <option [value]="communeOption">{{ communeOption }}</option>
+                  }
+                </select>
+              </ng-container>
+              <ng-container *ngIf="selectedCity !== 'Abidjan'">
+                <input type="text" id="commune" formControlName="commune"
+                  class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                  placeholder="Commune">
+              </ng-container>
+              <div *ngIf="profileForm.get('commune')?.invalid && profileForm.get('commune')?.touched"
+                class="text-red-500 text-xs mt-1">
+                La commune est requise.
+              </div>
+            </div>
+            <div>
+              <label for="description" class="block text-gray-700 text-sm font-bold mb-1">Description</label>
+              <textarea id="description" formControlName="description" rows="3"
+                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"></textarea>
+            </div>
+            <div>
+              <label for="aboutMe" class="block text-gray-700 text-sm font-bold mb-1">À Propos de Moi (Facultatif)</label>
+              <textarea id="aboutMe" formControlName="aboutMe" rows="3"
+                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                placeholder="Parlez-nous un peu de vous..."></textarea>
+            </div>
+            <div>
+              <label for="profileImage" class="block text-gray-700 text-sm font-bold mb-1">Image de Profil
+                (Facultatif)</label>
+              <input type="file" id="profileImage" (change)="onProfileImageSelected($event)" accept="image/*"
+                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+              @if (selectedProfileImageFile) {
+              <p class="text-green-600 text-xs mt-1">Fichier sélectionné: {{ selectedProfileImageFile.name }}</p>
+              } @else if (profileForm.get('profileImageUrl')?.value) {
+              <p class="text-gray-600 text-xs mt-1">Actuel: {{ profileForm.get('profileImageUrl')?.value | slice:0:30
+                }}...</p>
+              }
+            </div>
+            <div>
+              <label class="block text-gray-700 text-sm font-bold mb-1">Villes de travail</label>
+              <div class="grid grid-cols-2 gap-2">
+                @for (city of availableCities; track city) {
+                <label class="inline-flex items-center">
+                  <input type="checkbox" [value]="city" (change)="onWorkCityCheckboxChange($event)"
+                    [checked]="workCitiesFormArray.value.includes(city)" class="form-checkbox h-4 w-4 text-blue-600">
+                  <span class="ml-2 text-gray-700">{{ city }}</span>
+                </label>
+                }
+              </div>
+            </div>
+            <div class="flex justify-between mt-6">
+              <button type="submit" [disabled]="profileForm.invalid"
+                class="px-4 py-2 text-white bg-green-600 rounded-lg hover:bg-green-700 focus:outline-none focus:shadow-outline">
+                Sauvegarder les modifications
+              </button>
+              <button type="button" (click)="toggleEditMode()"
+                class="px-4 py-2 text-white bg-gray-500 rounded-lg hover:bg-gray-600 focus:outline-none focus:shadow-outline">
+                Annuler
+              </button>
+            </div>
+          </form>
+        </div>
+      </ng-container>
+
+      <!-- My Offers Content -->
+      <ng-container *ngIf="activeTab === 'my_offers'">
+        <ng-container *ngIf="(userOffers$ | async) as offers">
+          @if (offers.length > 0) {
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            @for (offer of offers; track offer.id) {
             <div class="bg-white rounded-lg shadow p-4">
-              <h5 class="text-lg font-semibold">{{ offer.title }}</h5>
+              <h4 class="text-lg font-semibold">{{ offer.title }}</h4>
               <p class="text-gray-600 text-sm">{{ offer.category }}</p>
               <p class="text-gray-600 text-sm">{{ offer.city }}, {{ offer.commune }}</p>
-              <p class="text-gray-500 text-xs">Status: {{ offer.status | titlecase }}</p>
-              <a [routerLink]="['/offers', offer.id]" class="text-blue-500 hover:underline text-sm mt-2 inline-block">View Details</a>
+              <p class="text-gray-500 text-xs">Statut: {{ offer.status | translateEnum }}</p>
+              <p class="text-gray-500 text-xs">Prix: {{ offer.price | currency:'XOF':'symbol':'1.0-0' }} / {{
+                offer.paymentType | translateEnum }}</p>
+              <p class="text-gray-500 text-xs mt-2">Candidatures: <span class="text-lg text-orange-500">{{ offer.applicationCount }}</span></p> <!-- Display application count -->
+              <a [routerLink]="['/offers', offer.id]"
+                class="text-blue-500 hover:underline text-sm mt-2 inline-block">Voir les détails</a>
             </div>
+            }
+          </div>
+          } @else {
+          <p class="text-gray-600">Vous n'avez pas encore créé d'offres.</p>
           }
+        </ng-container>
+        <div *ngIf="!(userOffers$ | async)" class="text-center text-gray-600 text-lg mt-10">
+          Chargement de vos offres...
         </div>
-      } @else {
-        <p class="text-gray-600">You haven't created any offers yet.</p>
-      }
-    </ng-container>
-    <div *ngIf="!(userOffers$ | async)" class="text-center text-gray-600 text-lg mt-10">
-      Loading your offers...
-    </div>
+      </ng-container>
 
-    <!-- My Applications Section -->
-    <div class="mt-8 border-b pb-4 mb-4">
-      <h4 class="text-2xl font-bold">My Applications</h4>
-    </div>
-    <ng-container *ngIf="(userApplications$ | async) as applications">
-      @if (applications.length > 0) {
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          @for (app of applications; track app.id) {
+      <!-- My Applications Content -->
+      <ng-container *ngIf="activeTab === 'my_applications'">
+        <ng-container *ngIf="(userApplications$ | async) as applications">
+          @if (applications.length > 0) {
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            @for (app of applications; track app.id) {
             <div class="bg-white rounded-lg shadow p-4">
-              <h5 class="text-lg font-semibold">Offer: {{ app.offerId }}</h5> <!-- Ideally, fetch offer title -->
-              <p class="text-gray-600 text-sm">Status: {{ app.status | titlecase }}</p>
-              <p class="text-gray-500 text-xs">Applied on: {{ app.createdAt.toDate() | date:'short' }}</p>
-              <!-- Link to offer details for the application -->
-              <a [routerLink]="['/offers', app.offerId]" class="text-blue-500 hover:underline text-sm mt-2 inline-block">View Offer</a>
+              <h4 class="text-lg font-semibold">Candidature pour l'offre: {{ app.offerTitle }}</h4>
+              <p class="text-gray-600 text-sm">Statut: {{ app.status | translateEnum }}</p>
+              @if (app.proposedPrice) {
+              <p class="text-gray-600 text-sm">Prix proposé: {{ app.proposedPrice | currency:'XOF':'symbol':'1.0-0' }}
+              </p>
+              }
+              <p class="text-gray-500 text-xs">Appliqué le: {{ app.createdAt.toDate() | date:'short' }}</p>
+              <div class="mt-2 flex justify-between items-center">
+                <a [routerLink]="['/offers', app.offerId]"
+                  class="text-blue-500 hover:underline text-sm inline-block">Voir l'offre</a>
+
+                   @if(app.offerTitle ){
+                     <button (click)="withdrawApplication(app.id!, app.offerTitle )"
+                  class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-sm rounded focus:outline-none focus:shadow-outline">
+                  Retirer la candidature
+                </button>
+                  }@else {
+                    <p>no title</p>
+                  }
+               
+              </div>
             </div>
+            }
+          </div>
+          } @else {
+          <p class="text-gray-600">Vous n'avez pas encore postulé à des offres.</p>
           }
+        </ng-container>
+        <div *ngIf="!(userApplications$ | async)" class="text-center text-gray-600 text-lg mt-10">
+          Chargement de vos candidatures...
         </div>
-      } @else {
-        <p class="text-gray-600">You haven't applied to any offers yet.</p>
-      }
-    </ng-container>
-    <div *ngIf="!(userApplications$ | async)" class="text-center text-gray-600 text-lg mt-10">
-      Loading your applications...
+      </ng-container>
     </div>
 
     <div *ngIf="!currentUser" class="mt-8 text-center text-gray-600">
-      <p class="text-lg">You are not logged in.</p>
+      <p class="text-lg">Vous n'êtes pas connecté.</p>
       <a [routerLink]="['/login']"
-         class="mt-4 inline-block px-4 py-2 text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:shadow-outline">
-        Go to Login
+        class="mt-4 inline-block px-4 py-2 text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:shadow-outline">
+        Aller à la connexion
       </a>
     </div>
-  </div>
+  </main>
 </div>

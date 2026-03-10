@@ -1,41 +1,51 @@
 <div class="flex items-center justify-center min-h-screen bg-gray-100 p-4">
   <div class="px-8 py-6 mt-4 text-left bg-white shadow-lg w-full md:w-2/3 lg:w-1/2">
-    <h3 class="text-2xl font-bold text-center mb-6">Apply for Job Offer</h3>
+    <h3 class="text-2xl font-bold text-center mb-6">Postuler à l'offre d'emploi</h3>
     <form [formGroup]="applyForm" (ngSubmit)="onSubmit()">
       <div class="mb-4">
-        <label for="name" class="block text-gray-700 text-sm font-bold mb-2">Name</label>
+        <label for="name" class="block text-gray-700 text-sm font-bold mb-2">Nom</label>
         <input type="text" id="name" formControlName="name"
                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-               placeholder="Your Name">
+               placeholder="Votre Nom">
         <div *ngIf="applyForm.get('name')?.invalid && applyForm.get('name')?.touched"
              class="text-red-500 text-xs mt-1">
-          Name is required.
+          Le nom est requis.
         </div>
       </div>
       <div class="mb-4">
-        <label for="phone" class="block text-gray-700 text-sm font-bold mb-2">Phone Number</label>
+        <label for="phone" class="block text-gray-700 text-sm font-bold mb-2">Numéro de téléphone</label>
         <input type="text" id="phone" formControlName="phone"
                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-               placeholder="Your Phone Number">
+               placeholder="Votre Numéro de téléphone">
         <div *ngIf="applyForm.get('phone')?.invalid && applyForm.get('phone')?.touched"
              class="text-red-500 text-xs mt-1">
-          Phone Number is required.
+          Le numéro de téléphone est requis.
         </div>
       </div>
       <div class="mb-4">
-        <label for="message" class="block text-gray-700 text-sm font-bold mb-2">Message (Optional)</label>
+        <label for="proposedPrice" class="block text-gray-700 text-sm font-bold mb-2">Prix proposé (Facultatif)</label>
+        <input type="number" id="proposedPrice" formControlName="proposedPrice"
+               class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+               placeholder="Votre prix proposé">
+        <div *ngIf="applyForm.get('proposedPrice')?.invalid && applyForm.get('proposedPrice')?.touched"
+             class="text-red-500 text-xs mt-1">
+          Le prix proposé doit être un nombre positif.
+        </div>
+      </div>
+      <div class="mb-4">
+        <label for="message" class="block text-gray-700 text-sm font-bold mb-2">Message (Facultatif)</label>
         <textarea id="message" formControlName="message" rows="4"
                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                  placeholder="Tell us about yourself and why you're suitable for this job..."></textarea>
+                  placeholder="Parlez-nous de vous et pourquoi vous êtes qualifié pour ce poste..."></textarea>
       </div>
 
       <div class="flex items-baseline justify-between mt-6">
         <button type="submit" [disabled]="applyForm.invalid"
                 class="px-4 py-2 text-white bg-primary rounded-lg hover:bg-neutral disabled:opacity-50">
-          Submit Application
+          Soumettre la candidature
         </button>
         <a [routerLink]="['/offers', offerId]" class="inline-block align-baseline font-bold text-sm text-blue-500 hover:text-blue-800">
-          Back to Offer
+          Retour à l'offre
         </a>
       </div>
     </form>

@@ -23,4 +23,10 @@ export interface Offer {
   status: OfferStatus;
   createdAt: Timestamp;
   updatedAt: Timestamp;
+  isUrgent?: boolean; // New property to indicate if the offer is urgent
+  isRecurring?: boolean;
+  recurrencePattern?: 'daily' | 'weekly' | 'monthly'; // Custom pattern can be more complex
+  recurrenceEndDate?: Timestamp | null;
+  daysOfWeek?: number[]; // [0, 1, ..., 6] for Sunday to Saturday
+  imageUrl?: string| null; // New property for offer image URL
 }

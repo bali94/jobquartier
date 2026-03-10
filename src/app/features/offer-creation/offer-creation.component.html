@@ -1,159 +1,237 @@
 <div class="flex items-center justify-center min-h-screen bg-gray-100 p-4">
   <div class="px-8 py-6 mt-4 text-left bg-white shadow-lg w-full md:w-2/3 lg:w-1/2">
-    <h3 class="text-2xl font-bold text-center mb-6">Create New Job Offer</h3>
+    <h3 class="text-2xl font-bold text-center mb-6">Créer une Nouvelle Offre d'Emploi</h3>
     <form [formGroup]="offerForm" (ngSubmit)="onSubmit()">
       <div class="mb-4">
-        <label for="title" class="block text-gray-700 text-sm font-bold mb-2">Title</label>
+        <label for="title" class="block text-gray-700 text-sm font-bold mb-2">Titre</label>
         <input type="text" id="title" formControlName="title"
-               class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+               class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+               placeholder="Titre de l'offre">
         <div *ngIf="offerForm.get('title')?.invalid && offerForm.get('title')?.touched"
              class="text-red-500 text-xs mt-1">
-          Title is required.
+          Le titre est requis.
         </div>
       </div>
 
       <div class="mb-4">
         <label for="description" class="block text-gray-700 text-sm font-bold mb-2">Description</label>
         <textarea id="description" formControlName="description" rows="4"
-                  class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"></textarea>
+                  class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                  placeholder="Décrivez l'offre en détail..."></textarea>
         <div *ngIf="offerForm.get('description')?.invalid && offerForm.get('description')?.touched"
              class="text-red-500 text-xs mt-1">
-          Description is required.
+          La description est requise.
         </div>
       </div>
 
       <div class="mb-4">
-        <label for="category" class="block text-gray-700 text-sm font-bold mb-2">Category</label>
+        <label for="category" class="block text-gray-700 text-sm font-bold mb-2">Catégorie</label>
         <select id="category" formControlName="category"
                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-          <option value="">Select a Category</option>
+          <option value="">Sélectionner une Catégorie</option>
           @for (category of categories; track category) {
             <option [value]="category">{{ category }}</option>
           }
         </select>
         <div *ngIf="offerForm.get('category')?.invalid && offerForm.get('category')?.touched"
              class="text-red-500 text-xs mt-1">
-          Category is required.
+          La catégorie est requise.
         </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div>
-          <label for="city" class="block text-gray-700 text-sm font-bold mb-2">City</label>
-          <input type="text" id="city" formControlName="city"
-                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+          <label for="city" class="block text-gray-700 text-sm font-bold mb-2">Ville</label>
+          <select id="city" formControlName="city"
+                  class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            <option value="">Sélectionner une Ville</option>
+            @for (ville of villes; track ville) {
+              <option [value]="ville">{{ ville }}</option>
+            }
+          </select>
           <div *ngIf="offerForm.get('city')?.invalid && offerForm.get('city')?.touched"
                class="text-red-500 text-xs mt-1">
-            City is required.
+            La ville est requise.
           </div>
         </div>
         <div>
           <label for="commune" class="block text-gray-700 text-sm font-bold mb-2">Commune</label>
-          <input type="text" id="commune" formControlName="commune"
-                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+          <ng-container *ngIf="selectedCity === 'Abidjan'">
+            <select id="commune" formControlName="commune"
+                    class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+              <option value="">Sélectionner une Commune</option>
+              @for (commune of communesAbidjan; track commune) {
+                <option [value]="commune">{{ commune }}</option>
+              }
+            </select>
+          </ng-container>
+          <ng-container *ngIf="selectedCity !== 'Abidjan'">
+            <input type="text" id="commune" formControlName="commune"
+                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                   placeholder="Commune">
+          </ng-container>
           <div *ngIf="offerForm.get('commune')?.invalid && offerForm.get('commune')?.touched"
                class="text-red-500 text-xs mt-1">
-            Commune is required.
+            La commune est requise.
           </div>
         </div>
       </div>
 
       <div class="mb-4">
-        <label for="address" class="block text-gray-700 text-sm font-bold mb-2">Address (Optional)</label>
+        <label for="address" class="block text-gray-700 text-sm font-bold mb-2">Adresse (Facultatif)</label>
         <input type="text" id="address" formControlName="address"
-               class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+               class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+               placeholder="Adresse">
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
         <div>
-          <label for="jobDate" class="block text-gray-700 text-sm font-bold mb-2">Job Date</label>
+          <label for="jobDate" class="block text-gray-700 text-sm font-bold mb-2">Date du travail</label>
           <input type="date" id="jobDate" formControlName="jobDate"
                  class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
           <div *ngIf="offerForm.get('jobDate')?.invalid && offerForm.get('jobDate')?.touched"
                class="text-red-500 text-xs mt-1">
-            Job Date is required.
+            La date du travail est requise.
           </div>
         </div>
         <div>
-          <label for="startTime" class="block text-gray-700 text-sm font-bold mb-2">Start Time</label>
+          <label for="startTime" class="block text-gray-700 text-sm font-bold mb-2">Heure de début</label>
           <input type="time" id="startTime" formControlName="startTime"
                  class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
           <div *ngIf="offerForm.get('startTime')?.invalid && offerForm.get('startTime')?.touched"
                class="text-red-500 text-xs mt-1">
-            Start Time is required.
+            L'heure de début est requise.
           </div>
         </div>
         <div>
-          <label for="endTime" class="block text-gray-700 text-sm font-bold mb-2">End Time</label>
+          <label for="endTime" class="block text-gray-700 text-sm font-bold mb-2">Heure de fin</label>
           <input type="time" id="endTime" formControlName="endTime"
                  class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
           <div *ngIf="offerForm.get('endTime')?.invalid && offerForm.get('endTime')?.touched"
                class="text-red-500 text-xs mt-1">
-            End Time is required.
+            L'heure de fin est requise.
           </div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
         <div>
-          <label for="paymentType" class="block text-gray-700 text-sm font-bold mb-2">Payment Type</label>
+          <label for="paymentType" class="block text-gray-700 text-sm font-bold mb-2">Type de paiement</label>
           <select id="paymentType" formControlName="paymentType"
                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
             @for (type of paymentTypes; track type) {
-              <option [value]="type">{{ type | titlecase }}</option>
+              <option [value]="type">{{ type | translateEnum }}</option>
             }
           </select>
           <div *ngIf="offerForm.get('paymentType')?.invalid && offerForm.get('paymentType')?.touched"
                class="text-red-500 text-xs mt-1">
-            Payment Type is required.
+            Le type de paiement est requis.
           </div>
         </div>
         <div>
-          <label for="price" class="block text-gray-700 text-sm font-bold mb-2">Price</label>
+          <label for="price" class="block text-gray-700 text-sm font-bold mb-2">Prix</label>
           <input type="number" id="price" formControlName="price"
-                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                 placeholder="Prix">
           <div *ngIf="offerForm.get('price')?.invalid && offerForm.get('price')?.touched"
                class="text-red-500 text-xs mt-1">
-            <span *ngIf="offerForm.get('price')?.errors?.['required']">Price is required.</span>
-            <span *ngIf="offerForm.get('price')?.errors?.['min']">Price must be positive.</span>
+            <span *ngIf="offerForm.get('price')?.errors?.['required']">Le prix est requis.</span>
+            <span *ngIf="offerForm.get('price')?.errors?.['min']">Le prix doit être positif.</span>
           </div>
         </div>
         <div>
-          <label for="workersNeeded" class="block text-gray-700 text-sm font-bold mb-2">Workers Needed</label>
+          <label for="workersNeeded" class="block text-gray-700 text-sm font-bold mb-2">Nombre de travailleurs requis</label>
           <input type="number" id="workersNeeded" formControlName="workersNeeded"
-                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                 placeholder="Nombre de travailleurs">
           <div *ngIf="offerForm.get('workersNeeded')?.invalid && offerForm.get('workersNeeded')?.touched"
                class="text-red-500 text-xs mt-1">
-            <span *ngIf="offerForm.get('workersNeeded')?.errors?.['required']">Workers needed is required.</span>
-            <span *ngIf="offerForm.get('workersNeeded')?.errors?.['min']">Must be at least 1 worker.</span>
+            <span *ngIf="offerForm.get('workersNeeded')?.errors?.['required']">Le nombre de travailleurs est requis.</span>
+            <span *ngIf="offerForm.get('workersNeeded')?.errors?.['min']">Doit être au moins 1 travailleur.</span>
           </div>
         </div>
       </div>
 
+      <div class="mb-6 flex items-center">
+        <input type="checkbox" id="isUrgent" formControlName="isUrgent"
+               class="form-checkbox h-5 w-5 text-red-600">
+        <label for="isUrgent" class="ml-2 block text-gray-700 text-sm font-bold">Marquer comme Urgent</label>
+      </div>
+
+      <!-- Recurrence Section -->
       <div class="mb-6">
-        <label for="contactPhone" class="block text-gray-700 text-sm font-bold mb-2">Contact Phone</label>
+        <div class="flex items-center mb-4">
+          <input type="checkbox" id="isRecurring" formControlName="isRecurring"
+                 class="form-checkbox h-5 w-5 text-blue-600">
+          <label for="isRecurring" class="ml-2 block text-gray-700 text-sm font-bold">Rendre cette offre récurrente</label>
+        </div>
+
+        <div *ngIf="offerForm.get('isRecurring')?.value" class="space-y-4 p-4 border rounded-lg bg-gray-50">
+          <div>
+            <label for="recurrencePattern" class="block text-gray-700 text-sm font-bold mb-2">Fréquence de récurrence</label>
+            <select id="recurrencePattern" formControlName="recurrencePattern"
+                    class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+              <option value="">Sélectionner une Fréquence</option>
+              @for (pattern of recurrencePatterns; track pattern) {
+                <option [value]="pattern">{{ pattern | translateEnum }}</option>
+              }
+            </select>
+            <div *ngIf="offerForm.get('recurrencePattern')?.invalid && offerForm.get('recurrencePattern')?.touched"
+                 class="text-red-500 text-xs mt-1">
+              La fréquence de récurrence est requise.
+            </div>
+          </div>
+
+          <div *ngIf="offerForm.get('recurrencePattern')?.value === 'weekly'">
+            <label class="block text-gray-700 text-sm font-bold mb-2">Jours de la semaine</label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              @for (day of daysOfTheWeek; track day.value) {
+                <label class="inline-flex items-center">
+                  <input type="checkbox" [value]="day.value" (change)="onCheckboxChange($event)"
+                         class="form-checkbox h-4 w-4 text-blue-600">
+                  <span class="ml-2 text-gray-700">{{ day.name }}</span>
+                </label>
+              }
+            </div>
+            <div *ngIf="offerForm.get('daysOfWeek')?.invalid && offerForm.get('daysOfWeek')?.touched"
+                 class="text-red-500 text-xs mt-1">
+              Veuillez sélectionner au moins un jour pour une récurrence hebdomadaire.
+            </div>
+          </div>
+
+          <div>
+            <label for="recurrenceEndDate" class="block text-gray-700 text-sm font-bold mb-2">Date de fin de récurrence (Facultatif)</label>
+            <input type="date" id="recurrenceEndDate" formControlName="recurrenceEndDate"
+                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+          </div>
+        </div>
+      </div>
+      
+      <!-- Image Upload Section -->
+      <div class="mb-6">
+        <label for="offerImage" class="block text-gray-700 text-sm font-bold mb-2">Image de l'offre (Facultatif)</label>
+        <input type="file" id="offerImage" (change)="onFileSelected($event)" accept="image/*"
+               class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+        <p *ngIf="selectedFile" class="text-green-600 text-xs mt-1">Fichier sélectionné: {{ selectedFile.name }}</p>
+      </div>
+
+      <div class="mb-6">
+        <label for="contactPhone" class="block text-gray-700 text-sm font-bold mb-2">Numéro de Téléphone de Contact</label>
         <input type="text" id="contactPhone" formControlName="contactPhone"
                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
         <div *ngIf="offerForm.get('contactPhone')?.invalid && offerForm.get('contactPhone')?.touched"
              class="text-red-500 text-xs mt-1">
-          Contact Phone is required.
+          Le numéro de téléphone de contact est requis.
         </div>
-      </div>
-
-      <div *ngIf="errorMessage" class="text-red-500 text-xs mt-2 mb-4">
-        {{ errorMessage }}
-      </div>
-      <div *ngIf="successMessage" class="text-green-500 text-xs mt-2 mb-4">
-        {{ successMessage }}
       </div>
 
       <div class="flex items-baseline justify-between">
         <button type="submit" [disabled]="offerForm.invalid"
                 class="px-4 py-2 text-white bg-primary rounded-lg hover:bg-neutral disabled:opacity-50">
-          Create Offer
+          Créer l'offre
         </button>
         <a [routerLink]="['/dashboard']" class="inline-block align-baseline font-bold text-sm text-blue-500 hover:text-blue-800">
-          Back to Dashboard
+          Retour au Tableau de Bord
         </a>
       </div>
     </form>

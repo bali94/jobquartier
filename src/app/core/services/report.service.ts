@@ -40,7 +40,6 @@ export class ReportService {
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     };
-    debugger
     return from(addDoc(this.reportsCollection, newReport)).pipe(
       map((docRef) => {
         return { ...newReport, id: docRef.id } as Report;

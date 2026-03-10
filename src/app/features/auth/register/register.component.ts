@@ -42,11 +42,11 @@ export class RegisterComponent {
         console.error('Registration failed:', error);
         // Display user-friendly error message
         if (error.code === 'auth/email-already-in-use') {
-          this.errorMessage = 'The email address is already in use by another account.';
+          this.errorMessage = "L'adresse e-mail est déjà utilisée par un autre compte.";
         } else if (error.code === 'auth/weak-password') {
-          this.errorMessage = 'Password should be at least 6 characters.';
+          this.errorMessage = "Le mot de passe doit contenir au moins 6 caractères.";
         } else {
-          this.errorMessage = 'Registration failed. Please try again.';
+          this.errorMessage = "Échec de l'inscription. Veuillez réessayer.";
         }
       }
     }

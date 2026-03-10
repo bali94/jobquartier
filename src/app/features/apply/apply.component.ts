@@ -64,16 +64,17 @@ export class ApplyComponent implements OnInit, OnDestroy {
     this.applyForm = this.fb.group({
       name: [name, Validators.required],
       phone: [phone, Validators.required],
-      message: ['']
+      message: [''], // Optional
+      proposedPrice: [null, [Validators.min(0)]] // New form control for proposed price
     });
-  }
+    }
 
-  async onSubmit(): Promise<void> {
+    async onSubmit(): Promise<void> {
     // this.errorMessage = null; // Removed
     // this.successMessage = null; // Removed
 
     if (!this.offerId) {
-      this.notificationService.error('Offer ID is missing. Cannot apply.');
+      this.notificationService.error('L\'ID de l\'offre est manquant. Impossible de postuler.');
       return;
     }
 
@@ -81,31 +82,32 @@ export class ApplyComponent implements OnInit, OnDestroy {
       const formValue = this.applyForm.value;
       const applicationData: Omit<Application, 'id' | 'createdAt' | 'updatedAt' | 'status'> = {
         offerId: this.offerId,
-        applicantUserId: this.currentUser?.uid || undefined,
+        applicantUserId: this.currentUser?.uid || undefined, // undefined if not logged in
         name: formValue.name,
         phone: formValue.phone,
         message: formValue.message,
+        proposedPrice: formValue.proposedPrice // Include proposedPrice in application data
       };
 
       try {
         this.applicationService.createApplication(applicationData, 'PENDING').subscribe({
           next: (app) => {
-            this.notificationService.success('Your application has been submitted successfully!');
-            console.log('Application submitted:', app);
+            this.notificationService.success('Votre candidature a été soumise avec succès !');
+            console.log('Candidature soumise :', app);
             this.applyForm.reset();
             this.router.navigate(['/offers', this.offerId]);
           },
           error: (error) => {
-            console.error('Error submitting application:', error);
-            this.notificationService.error('Failed to submit application. Please try again.');
+            console.error('Erreur lors de la soumission de la candidature :', error);
+            this.notificationService.error('Échec de la soumission de la candidature. Veuillez réessayer.');
           }
         });
       } catch (error) {
-        console.error('Error submitting application:', error);
-        this.notificationService.error('Failed to submit application. Please try again.');
+        console.error('Erreur lors de la soumission de la candidature :', error);
+        this.notificationService.error('Échec de la soumission de la candidature. Veuillez réessayer.');
       }
     } else {
-      this.notificationService.warning('Please fill out all required fields.');
+      this.notificationService.warning('Veuillez remplir tous les champs requis.');
       this.applyForm.markAllAsTouched();
     }
   }

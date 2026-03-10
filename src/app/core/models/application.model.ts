@@ -12,4 +12,6 @@ export interface Application {
   status: ApplicationStatus;
   createdAt: Timestamp;
   updatedAt: Timestamp;
+  proposedPrice?: number; // New property for a proposed price by the applicant
+  offerTitle?:string
 }

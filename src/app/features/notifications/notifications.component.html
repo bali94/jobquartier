@@ -1,0 +1,42 @@
+<div class="container mx-auto p-4">
+  <div class="bg-white shadow-md rounded-lg p-6 mb-8">
+    <h1 class="text-3xl font-bold text-center text-primary mb-6">Vos Notifications</h1>
+
+    <ng-container *ngIf="(notifications$ | async) as notifications">
+      @if (notifications.length > 0) {
+        <div class="space-y-4">
+          @for (notification of notifications; track notification.id) {
+            <div class="border rounded-lg p-4 flex justify-between items-center"
+                 [ngClass]="{'bg-gray-50': notification.read, 'bg-blue-50 border-blue-200': !notification.read}">
+              <div>
+                <p class="text-gray-800 text-base mb-1">{{ notification.message }}</p>
+                <p class="text-gray-500 text-xs">Reçue le: {{ notification.createdAt.toDate() | date:'short' }}</p>
+                @if (notification.link) {
+                  <a [routerLink]="notification.link" class="text-blue-600 hover:underline text-sm mt-1 inline-block">
+                    Voir les détails
+                  </a>
+                }
+              </div>
+              @if (!notification.read) {
+                <button (click)="markAsRead(notification.id!)"
+                        class="px-3 py-1 bg-green-500 hover:bg-green-600 text-white text-sm rounded-full focus:outline-none focus:shadow-outline">
+                  Marquer comme lu
+                </button>
+              } @else {
+                <span class="text-green-600 text-sm">Lu</span>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="text-center text-gray-600 text-lg mt-10">
+          Aucune notification pour le moment.
+        </div>
+      }
+    </ng-container>
+
+    <div *ngIf="!(notifications$ | async)" class="text-center text-gray-600 text-lg mt-10">
+      Chargement des notifications...
+    </div>
+  </div>
+</div>

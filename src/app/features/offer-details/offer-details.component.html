@@ -1,99 +1,195 @@
 <div class="container mx-auto p-4">
   <ng-container *ngIf="(offer$ | async) as offer">
     <div class="bg-white shadow-md rounded-lg p-6 mb-8">
-      <h2 class="text-3xl font-bold mb-4 text-primary">{{ offer.title }}</h2>
+      <h2 class="text-3xl font-bold mb-4 text-primary flex items-center">
+        {{ offer.title }}
+        @if (offer.isUrgent) {
+          <span class="ml-4 px-3 py-1 bg-red-500 text-white text-sm font-semibold rounded-full animate-pulse">URGENT</span>
+        }
+      </h2>
+      @if (offer.imageUrl) {
+        <div class="my-4">
+          <img [src]="offer.imageUrl" alt="Image de l'offre" class="w-full h-64 object-cover rounded-lg shadow-md">
+        </div>
+      }
       <p class="text-gray-700 text-lg mb-4">{{ offer.description }}</p>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <div>
-          <p class="text-gray-600 font-semibold">Category:</p>
+          <p class="text-gray-600 font-semibold">Catégorie :</p>
           <p class="text-gray-800">{{ offer.category }}</p>
         </div>
         <div>
-          <p class="text-gray-600 font-semibold">Location:</p>
+          <p class="text-gray-600 font-semibold">Localisation :</p>
           <p class="text-gray-800">{{ offer.city }}, {{ offer.commune }}</p>
           @if (offer.address) {
             <p class="text-gray-800 text-sm">{{ offer.address }}</p>
           }
         </div>
         <div>
-          <p class="text-gray-600 font-semibold">Job Date & Time:</p>
+          <p class="text-gray-600 font-semibold">Date et heure du travail :</p>
           <p class="text-gray-800">{{ offer.jobDate.toDate() | date:'fullDate' }}</p>
           <p class="text-gray-800 text-sm">{{ offer.startTime }} - {{ offer.endTime }}</p>
+          @if (offerDurationHours !== null) {
+            <p class="text-gray-800 text-sm font-semibold">{{ offerDurationHours }} heures</p>
+          }
         </div>
         <div>
-          <p class="text-gray-600 font-semibold">Payment:</p>
-          <p class="text-gray-800 text-xl font-bold">{{ offer.price | currency:'USD':'symbol':'1.0-2' }} / {{ offer.paymentType | titlecase }}</p>
+          <p class="text-gray-600 font-semibold">Paiement :</p>
+          <p class="text-gray-800 text-xl font-bold">{{ offer.price | currency:'XOF':'symbol':'1.0-0' }} / {{ offer.paymentType | translateEnum }}</p>
         </div>
         <div>
-          <p class="text-gray-600 font-semibold">Workers Needed:</p>
+          <p class="text-gray-600 font-semibold">Travailleurs nécessaires :</p>
           <p class="text-gray-800">{{ offer.workersNeeded }}</p>
         </div>
         <div>
-          <p class="text-gray-600 font-semibold">Contact Phone:</p>
-          <p class="text-gray-800">{{ offer.contactPhone }}</p>
+          <p class="text-gray-600 font-semibold">Téléphone de contact :</p>
+          @if (isOfferOwner || isAdmin) {
+            <p class="text-gray-800">{{ offer.contactPhone }}</p>
+          } @else {
+            <p class="text-gray-800">Non disponible</p>
+          }
         </div>
         <div>
-          <p class="text-gray-600 font-semibold">Status:</p>
-          <p class="text-gray-800">{{ offer.status | titlecase }}</p>
+          <p class="text-gray-600 font-semibold">Statut :</p>
+          <p class="text-gray-800">{{ offer.status | translateEnum }}</p>
         </div>
       </div>
 
-      <div class="flex justify-between items-center mt-6">
+      @if (offer.isRecurring) {
+        <div class="mt-6 border-t pt-6">
+          <h4 class="text-xl font-semibold mb-3">Détails de la récurrence</h4>
+          <p class="text-gray-700">Fréquence : <span class="font-medium">{{ offer.recurrencePattern | translateEnum }}</span></p>
+          @if (offer.recurrencePattern === 'weekly' && offer.daysOfWeek && offer.daysOfWeek.length > 0) {
+            <p class="text-gray-700">Jours : <span class="font-medium">{{ offer.daysOfWeek | joinDaysOfWeek }}</span></p>
+          }
+          @if (offer.recurrenceEndDate) {
+            <p class="text-gray-700">Se termine le : <span class="font-medium">{{ offer.recurrenceEndDate.toDate() | date:'fullDate' }}</span></p>
+          }
+        </div>
+      }
+
+      <div class="flex flex-col md:flex-row md:justify-between md:items-center mt-6 space-y-4 md:space-y-0 md:space-x-4">
         <a [routerLink]="['/offers']"
-           class="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white font-bold rounded focus:outline-none focus:shadow-outline">
-          Back to Offers
+           class="block w-full text-center px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+          Retour aux offres
         </a>
-        <a [routerLink]="['/apply', offer.id]"
-           class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
-          Apply Now
+        <a *ngIf="!currentUserId || offer.userId !== currentUserId" [routerLink]="['/apply', offer.id]"
+           class="block w-full text-center px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+          Postuler maintenant
         </a>
+        <button (click)="shareOffer(offer)"
+                class="block w-full text-center px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+          Partager l'offre
+        </button>
         <a [routerLink]="['/report-offer', offer.id]" [queryParams]="{ offerTitle: offer.title }"
-           class="ml-2 px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
-          Report Offer
+           class="block w-full text-center px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold rounded focus:outline-none focus:shadow-outline">
+          Signaler l'offre
         </a>
       </div>
     </div>
 
     <!-- Applications for this Offer (Owner View) -->
     <div *ngIf="isOfferOwner" class="bg-white shadow-md rounded-lg p-6 mt-8">
-      <h3 class="text-2xl font-bold mb-4">Applications for Your Offer</h3>
+      <h3 class="text-2xl font-bold mb-4">Candidatures pour Votre Offre</h3>
       <ng-container *ngIf="(applications$ | async) as applications">
         @if (applications.length > 0) {
           @for (app of applications; track app.id) {
             <div class="border-b border-gray-200 pb-4 mb-4 last:border-b-0 last:pb-0 last:mb-0">
-              <p class="text-lg font-semibold">{{ app.name }} <span class="text-gray-500 text-sm">({{ app.status | titlecase }})</span></p>
-              <p class="text-gray-700">Phone: {{ app.phone }}</p>
+              <div class="flex items-center mb-2">
+                @if (app.applicantProfileImageUrl) {
+                  <img [src]="app.applicantProfileImageUrl" alt="Image de profil de l'applicant" class="w-10 h-10 rounded-full object-cover mr-3">
+                } @else {
+                  <div class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xl mr-3">
+                    <span class="material-icons">person</span>
+                  </div>
+                }
+                <p class="text-lg font-semibold">{{ app.name }} <span class="text-gray-500 text-sm">({{ app.status | translateEnum }})</span></p>
+              </div>
+              <p class="text-gray-700">Téléphone: {{ app.phone }}</p>
+              @if (app.proposedPrice) {
+                <p class="text-gray-700">Prix proposé: {{ app.proposedPrice | currency:'XOF':'symbol':'1.0-0' }}</p>
+              }
               <p *ngIf="app.message" class="text-gray-700 text-sm mt-1">Message: {{ app.message }}</p>
-              <p class="text-gray-500 text-xs">Applied on: {{ app.createdAt.toDate() | date:'short' }}</p>
+              <p class="text-gray-500 text-xs">Postulé le: {{ app.createdAt.toDate() | date:'short' }}</p>
               <div class="mt-2 flex space-x-2">
                 @if (app.status === 'PENDING') {
                   <button (click)="acceptApplication(offer.id!, app.id!, app.name)"
                           class="px-3 py-1 bg-green-500 hover:bg-green-600 text-white text-sm rounded focus:outline-none focus:shadow-outline">
-                    Accept
+                    Accepter
                   </button>
                   <button (click)="rejectApplication(app.id!, app.name)"
                           class="px-3 py-1 bg-red-500 hover:bg-red-600 text-white text-sm rounded focus:outline-none focus:shadow-outline">
-                    Reject
+                    Rejeter
                   </button>
                 }
+                <button (click)="showApplicantProfile(offer, app)"
+                        class="px-3 py-1 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded focus:outline-none focus:shadow-outline">
+                  Voir Profil
+                </button>
               </div>
             </div>
           }
         } @else {
           <div class="text-center text-gray-600 mt-4">
-            No applications yet for this offer.
+            Aucune candidature pour cette offre.
           </div>
         }
       </ng-container>
       <div *ngIf="!(applications$ | async)" class="text-center text-gray-600 mt-4">
-        Loading applications...
+        Chargement des candidatures...
       </div>
     </div>
   </ng-container>
   @if (!(offer$ | async)) { <!-- This checks if the observable has not emitted yet, indicating loading or not found -->
     <div class="text-center text-gray-600 text-lg mt-10">
-      <p>Loading offer details or offer not found...</p>
+      <p>Chargement des détails de l'offre ou offre introuvable...</p>
     </div>
   }
+
+  <!-- Applicant Profile Modal -->
+  <div *ngIf="showProfileModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex justify-center items-center">
+    <div class="relative p-5 border w-11/12 md:w-1/2 lg:w-1/3 shadow-lg rounded-md bg-white">
+      <div class="text-center">
+        <h3 class="text-2xl font-bold mb-4">Profil de l'Applicant</h3>
+        <button (click)="closeProfileModal()" class="absolute top-3 right-3 text-gray-500 hover:text-gray-700 text-xl font-bold">&times;</button>
+      </div>
+      <div *ngIf="selectedApplicantProfile" class="mt-4 text-center">
+        @if (selectedApplicantProfile.profile.profileImageUrl) {
+          <img [src]="selectedApplicantProfile.profile.profileImageUrl" alt="Image de profil" class="w-96 h-96 rounded-full object-cover mx-auto mb-4">
+        } @else {
+          <div class="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-6xl mx-auto mb-4">
+            <span class="material-icons">person</span>
+          </div>
+        }
+        <h4 class="text-xl font-semibold">{{ selectedApplicantProfile.profile.name }}</h4>
+        <p class="text-gray-600">{{ selectedApplicantProfile.profile.email }}</p>
+        <p class="text-gray-600">{{ selectedApplicantProfile.profile.phone }}</p>
+        @if (selectedApplicantProfile.profile.city) {
+          <p class="text-gray-600">Ville: {{ selectedApplicantProfile.profile.city }}</p>
+        }
+        @if (selectedApplicantProfile.profile.commune) {
+          <p class="text-gray-600">Commune: {{ selectedApplicantProfile.profile.commune }}</p>
+        }
+        @if (selectedApplicantProfile.profile.description) {
+          <p class="text-gray-700 mt-2">Description: {{ selectedApplicantProfile.profile.description }}</p>
+        }
+        @if (selectedApplicantProfile.profile.aboutMe) {
+          <p class="text-gray-700 mt-2">À Propos: {{ selectedApplicantProfile.profile.aboutMe }}</p>
+        }
+        <div class="mt-4 flex justify-center space-x-2">
+          <button (click)="acceptApplication(selectedApplicantProfile.offer.id!, selectedApplicantProfile.application.id!, selectedApplicantProfile.application.name)"
+                  [disabled]="selectedApplicantProfile.application.status !== 'PENDING'"
+                  class="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded focus:outline-none focus:shadow-outline">
+            Accepter
+          </button>
+          <button (click)="rejectApplication(selectedApplicantProfile.application.id!, selectedApplicantProfile.application.name)"
+                  [disabled]="selectedApplicantProfile.application.status !== 'PENDING'"
+                  class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded focus:outline-none focus:shadow-outline">
+            Rejeter
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>

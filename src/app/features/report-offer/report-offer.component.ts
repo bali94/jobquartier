@@ -37,12 +37,12 @@ export class ReportOfferComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.offerId = this.route.snapshot.paramMap.get('offerId')!;
-    this.offerTitle = this.route.snapshot.queryParamMap.get('offerTitle') || 'this offer'; // Get offerTitle from query params
+    this.offerTitle = this.route.snapshot.queryParamMap.get('offerTitle') || 'cette offre'; // Get offerTitle from query params
 
     this.authSubscription = this.authService.currentUser.subscribe(user => {
       this.currentUser = user;
       if (!user) {
-        this.notificationService.warning('You must be logged in to report an offer.');
+        this.notificationService.warning('Vous devez être connecté pour signaler une offre.');
         this.router.navigate(['/login']); // Redirect to login if not logged in
       }
     });
@@ -59,11 +59,11 @@ export class ReportOfferComponent implements OnInit, OnDestroy {
 
   async onSubmit(): Promise<void> {
     if (!this.offerId) {
-      this.notificationService.error('Offer ID is missing. Cannot report.');
+      this.notificationService.error('L\'ID de l\'offre est manquant. Impossible de signaler.');
       return;
     }
     if (!this.currentUser) {
-      this.notificationService.error('You must be logged in to report an offer.');
+      this.notificationService.error('Vous devez être connecté pour signaler une offre.');
       this.router.navigate(['/login']);
       return;
     }
@@ -81,22 +81,22 @@ export class ReportOfferComponent implements OnInit, OnDestroy {
           formValue.message
         ).subscribe({
           next: (report) => {
-            this.notificationService.success(`Offer "${this.offerTitle}" reported successfully! We will review it shortly.`);
-            console.log('Offer reported:', report);
+            this.notificationService.success(`L'offre "${this.offerTitle}" a été signalée avec succès ! Nous l'examinerons sous peu.`);
+            console.log('Offre signalée :', report);
             this.reportForm.reset();
             this.router.navigate(['/offers', this.offerId]); // Navigate back to offer details
           },
           error: (error) => {
-            console.error('Error reporting offer:', error);
-            this.notificationService.error('Failed to report offer. Please try again.');
+            console.error('Erreur lors du signalement de l\'offre :', error);
+            this.notificationService.error('Échec du signalement de l\'offre. Veuillez réessayer.');
           }
         });
       } catch (error) {
-        console.error('Error reporting offer:', error);
-        this.notificationService.error('Failed to report offer. Please try again.');
+        console.error('Erreur lors du signalement de l\'offre :', error);
+        this.notificationService.error('Échec du signalement de l\'offre. Veuillez réessayer.');
       }
     } else {
-      this.notificationService.warning('Please select a reason for reporting.');
+      this.notificationService.warning('Veuillez sélectionner une raison pour le signalement.');
       this.reportForm.markAllAsTouched();
     }
   }

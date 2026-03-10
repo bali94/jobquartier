@@ -38,9 +38,9 @@ export class LoginComponent {
         error: (error) => {
           console.error('Login failed:', error);
           if (error.code === 'auth/invalid-credential') {
-            this.errorMessage = 'Invalid email or password.';
+            this.errorMessage = 'Email ou mot de passe invalide.';
           } else {
-            this.errorMessage = 'Login failed. Please try again.';
+            this.errorMessage = 'Échec de la connexion. Veuillez réessayer.';
           }
         }
       });

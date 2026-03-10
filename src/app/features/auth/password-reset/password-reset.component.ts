@@ -29,14 +29,14 @@ export class PasswordResetComponent {
       const { email } = this.passwordResetForm.value;
       try {
         await this.authService.sendPasswordResetEmail(email);
-        this.message = 'Password reset email sent successfully! Please check your inbox.';
+        this.message = 'Email de réinitialisation du mot de passe envoyé avec succès ! Veuillez vérifier votre boîte de réception.';
         this.passwordResetForm.reset();
       } catch (error: any) {
         console.error('Password reset failed:', error);
         if (error.code === 'auth/user-not-found') {
-          this.errorMessage = 'No user found with that email address.';
+          this.errorMessage = "Aucun utilisateur trouvé avec cette adresse e-mail.";
         } else {
-          this.errorMessage = 'Failed to send password reset email. Please try again.';
+          this.errorMessage = "Échec de l'envoi de l'e-mail de réinitialisation du mot de passe. Veuillez réessayer.";
         }
       }
     }

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signInWithPopup, GoogleAuthProvider, signOut, User as FirebaseUser } from '@angular/fire/auth';
-import { Firestore, doc, setDoc, getDoc } from '@angular/fire/firestore';
+import { Auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signInWithPopup, GoogleAuthProvider, signOut, User as FirebaseUser, signInWithPhoneNumber, RecaptchaVerifier, ConfirmationResult } from '@angular/fire/auth'; // Import for phone auth
+import { Firestore, doc, setDoc, getDoc, collection, collectionData } from '@angular/fire/firestore';
 import { Observable, from, of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { User } from '../models/user.model';
@@ -9,6 +9,10 @@ import { User } from '../models/user.model';
   providedIn: 'root'
 })
 export class AuthService {
+
+  private usersCollection = collection(this.firestore, 'users');
+  public recaptchaVerifier!: RecaptchaVerifier; // For phone auth
+  public confirmationResult!: ConfirmationResult; // For phone auth
 
   constructor(private auth: Auth, private firestore: Firestore) { }
 
@@ -31,7 +35,9 @@ export class AuthService {
           email: firebaseUser.email!,
           name: name,
           phone: phone,
-          isAdmin: false // Default to false for new registrations
+          isAdmin: false, // Default to false for new registrations
+          isBlocked: false, // Default to false for new registrations
+          phoneNumberVerified: false // Default to false
         };
         await this.createUserProfile(userProfile);
         return userProfile;
@@ -73,10 +79,12 @@ export class AuthService {
             const userProfile: User = {
               uid: firebaseUser.uid,
               email: firebaseUser.email!,
-              name: firebaseUser.displayName || 'Google User', // Use display name from Google
-              phone: firebaseUser.phoneNumber || '', // Phone number might not be available from Google
+              name: firebaseUser.displayName || 'Google User',
+              phone: firebaseUser.phoneNumber || '',
               photoURL: firebaseUser.photoURL || '',
-              isAdmin: false // Default to false for new Google sign-ups
+              isAdmin: false,
+              isBlocked: false,
+              phoneNumberVerified: false
             };
             await this.createUserProfile(userProfile);
           }
@@ -109,9 +117,14 @@ export class AuthService {
    */
   async createUserProfile(user: User): Promise<void> {
     const userRef = doc(this.firestore, `users/${user.uid}`);
-    // Ensure isAdmin is set when creating/updating the profile
-    const userDataToStore = { ...user, isAdmin: user.isAdmin ?? false }; // Ensure isAdmin is explicitly set, default to false if undefined
-    return setDoc(userRef, userDataToStore, { merge: true }); // Use merge to update if exists, create if not
+    // Ensure isAdmin, isBlocked, and phoneNumberVerified are set when creating/updating the profile
+    const userDataToStore = {
+      ...user,
+      isAdmin: user.isAdmin ?? false,
+      isBlocked: user.isBlocked ?? false,
+      phoneNumberVerified: user.phoneNumberVerified ?? false
+    };
+    return setDoc(userRef, userDataToStore, { merge: true });
   }
 
   /**
@@ -123,6 +136,63 @@ export class AuthService {
     const userRef = doc(this.firestore, `users/${uid}`);
     return setDoc(userRef, userData, { merge: true });
   }
+
+  /**
+   * Initiates phone number verification by sending an SMS code.
+   * @param phoneNumber The phone number to verify (e.g., "+1234567890").
+   * @param recaptchaContainerId The ID of the reCAPTCHA container element.
+   * @returns A Promise that resolves with the ConfirmationResult.
+   */
+  async sendVerificationCode(phoneNumber: string, recaptchaContainerId: string): Promise<ConfirmationResult> {
+    // Ensure reCAPTCHA verifier is initialized only once
+    if (!this.recaptchaVerifier) {
+      this.recaptchaVerifier = new RecaptchaVerifier(this.auth, recaptchaContainerId, {
+        size: 'invisible', // Use invisible reCAPTCHA
+        callback: (response: any) => {
+          // reCAPTCHA solved, allow signInWithPhoneNumber.
+          console.log('reCAPTCHA solved', response);
+        },
+        'expired-callback': () => {
+          // Response expired. Ask user to solve reCAPTCHA again.
+          console.warn('reCAPTCHA expired');
+        }
+      });
+    }
+
+    try {
+      this.recaptchaVerifier.render(); // Render reCAPTCHA
+      const confirmation = await signInWithPhoneNumber(this.auth, phoneNumber, this.recaptchaVerifier);
+      this.confirmationResult = confirmation;
+      return confirmation;
+    } catch (error) {
+      console.error('Error sending verification code:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Confirms the phone number verification code.
+   * @param verificationCode The code received via SMS.
+   * @returns A Promise that resolves with the FirebaseUserCredential.
+   */
+  async confirmVerificationCode(verificationCode: string): Promise<FirebaseUser> {
+    if (!this.confirmationResult) {
+      throw new Error('No verification code has been sent. Please send a code first.');
+    }
+    try {
+      const userCredential = await this.confirmationResult.confirm(verificationCode);
+      const firebaseUser = userCredential.user;
+      if (firebaseUser) {
+        // Update Firestore profile to mark phone number as verified
+        await this.updateUserProfile(firebaseUser.uid, { phoneNumberVerified: true, phone: firebaseUser.phoneNumber || '' });
+      }
+      return firebaseUser!;
+    } catch (error) {
+      console.error('Error confirming verification code:', error);
+      throw error;
+    }
+  }
+
 
   /**
    * Gets the current authenticated user's profile from Firestore.
@@ -140,6 +210,25 @@ export class AuthService {
         }
       })
     );
+  }
+
+  /**
+   * Retrieves all user profiles from Firestore.
+   * @returns An Observable of an array of User profiles.
+   */
+  getAllUsers(): Observable<User[]> {
+    return collectionData(this.usersCollection, { idField: 'uid' }) as Observable<User[]>;
+  }
+
+  /**
+   * Updates a user's blocked status in Firestore.
+   * @param uid The UID of the user to update.
+   * @param isBlocked The new blocked status.
+   * @returns A Promise that resolves when the update is complete.
+   */
+  async updateUserBlockStatus(uid: string, isBlocked: boolean): Promise<void> {
+    const userRef = doc(this.firestore, `users/${uid}`);
+    return setDoc(userRef, { isBlocked: isBlocked }, { merge: true });
   }
 
   /**

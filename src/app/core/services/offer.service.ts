@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Firestore, collection, collectionData, doc, docData, addDoc, updateDoc, deleteDoc, query, where, Timestamp, DocumentReference, QueryFieldFilterConstraint, orderBy } from '@angular/fire/firestore';
+import { Firestore, collection, collectionData, doc, docData, addDoc, updateDoc, deleteDoc, query, where, Timestamp, DocumentReference, QueryFieldFilterConstraint, orderBy, limit, startAfter, getDocs, QueryDocumentSnapshot } from '@angular/fire/firestore';
 import { Observable, from } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Offer } from '../models/offer.model';
@@ -50,9 +50,23 @@ export class OfferService {
    * @param id The ID of the offer.
    * @returns An Observable of the Offer, or null if not found.
    */
-  getOfferById(id: string): Observable<Offer | undefined> {
+  getOfferById(id: string, viewerUserId: string | null, viewerIsAdmin: boolean): Observable<Offer | undefined> {
     const offerDoc = doc(this.firestore, `offers/${id}`);
-    return docData(offerDoc, { idField: 'id' }) as Observable<Offer | undefined>;
+    return docData(offerDoc, { idField: 'id' }).pipe(
+      map(offer => {
+        if (offer) {
+          const fetchedOffer = offer as Offer;
+          const isOwner = viewerUserId === fetchedOffer.userId;
+
+          if (!viewerIsAdmin && !isOwner) {
+            // Redact sensitive information
+            return { ...fetchedOffer, contactPhone: 'Non disponible' } as Offer;
+          }
+          return fetchedOffer;
+        }
+        return undefined;
+      })
+    );
   }
 
   /**
@@ -92,12 +106,14 @@ export class OfferService {
   }
 
   /**
-   * Gets offers based on a combination of search terms and filters.
+   * Gets offers based on a combination of search terms and filters with pagination.
    * Only ACTIVE offers are considered.
    * @param filters An object containing various filter criteria.
-   * @returns An Observable of an array of filtered Offers.
+   * @param lastVisible The last document from the previous fetch, used for pagination.
+   * @param limitCount The maximum number of documents to fetch.
+   * @returns A Promise that resolves with an object containing the fetched offers and the last visible document.
    */
-  getFilteredOffers(filters: OfferFilter): Observable<Offer[]> {
+  async getFilteredOffers(filters: OfferFilter, lastVisible: QueryDocumentSnapshot | null = null, limitCount: number = 9): Promise<{ offers: Offer[], lastVisible: QueryDocumentSnapshot | null }> {
     let q = query(this.offersCollection, where('status', '==', 'ACTIVE'));
     const queryConstraints: QueryFieldFilterConstraint[] = [];
 
@@ -120,9 +136,6 @@ export class OfferService {
       queryConstraints.push(where('price', '<=', filters.maxPrice));
     }
     if (filters.jobDate) {
-      // For jobDate, you might need more complex range queries if you want to search by date only
-      // without time. Firestore `Timestamp` stores date and time.
-      // For exact date match, you would need to define start and end of the day.
       const date = new Date(filters.jobDate);
       const startOfDay = Timestamp.fromDate(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0));
       const endOfDay = Timestamp.fromDate(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59));
@@ -130,28 +143,36 @@ export class OfferService {
       queryConstraints.push(where('jobDate', '<=', endOfDay));
     }
 
-    // Apply all collected query constraints
-    q = query(q, ...queryConstraints, orderBy('createdAt', 'desc')); // Order by creation date, newest first
+    // Apply all collected query constraints and ordering
+    q = query(q, ...queryConstraints, orderBy('createdAt', 'desc'));
 
-    // Text search (searchTerm) is more complex with Firestore directly.
-    // For simple startsWith or exact matches on specific fields, you can add more 'where' clauses.
-    // For full-text search, a dedicated search service (e.g., Algolia, ElasticSearch) integrated with Cloud Functions is often needed.
-    // For now, if searchTerm is present, we will do a client-side filter for simplicity or omit.
-    // Let's implement a basic client-side filter for searchTerm after fetching.
-    return collectionData(q, { idField: 'id' }).pipe(
-      map(docs => { // docs will be of type (DocumentData | (DocumentData & { id: string; }))[]
-        const offers = docs as Offer[]; // Explicitly cast to Offer[] here
-        if (filters.searchTerm) {
-          const searchTermLower = filters.searchTerm.toLowerCase();
-          return offers.filter(offer =>
-            offer.title.toLowerCase().includes(searchTermLower) ||
-            offer.description.toLowerCase().includes(searchTermLower) ||
-            offer.category.toLowerCase().includes(searchTermLower)
-          );
-        }
-        return offers;
-      })
-    );
+    // Add pagination
+    if (lastVisible) {
+      q = query(q, startAfter(lastVisible));
+    }
+    q = query(q, limit(limitCount));
+
+    const querySnapshot = await getDocs(q);
+    const offers: Offer[] = [];
+    querySnapshot.forEach(doc => {
+      // Manually add id to the offer object
+      offers.push({ id: doc.id, ...doc.data() } as Offer);
+    });
+
+    const newLastVisible = querySnapshot.docs.length > 0 ? querySnapshot.docs[querySnapshot.docs.length - 1] : null;
+
+    // Client-side filtering for searchTerm (if present)
+    if (filters.searchTerm) {
+      const searchTermLower = filters.searchTerm.toLowerCase();
+      const filteredOffers = offers.filter(offer =>
+        offer.title.toLowerCase().includes(searchTermLower) ||
+        offer.description.toLowerCase().includes(searchTermLower) ||
+        offer.category.toLowerCase().includes(searchTermLower)
+      );
+      return { offers: filteredOffers, lastVisible: newLastVisible };
+    }
+
+    return { offers: offers, lastVisible: newLastVisible };
   }
 
   /**
@@ -180,102 +201,5 @@ export class OfferService {
    * This method should only be called once or during development.
    * @param userId The ID of a user to associate with the sample offers.
    */
-  async seedSampleOffers(userId: string): Promise<void> {
-    const sampleOffers: Omit<Offer, 'id' | 'createdAt' | 'updatedAt'>[] = [
-      {
-        userId: userId,
-        title: 'House Cleaning Service',
-        description: 'Need a thorough house cleaning for a 3-bedroom apartment. All rooms, kitchen, and bathrooms.',
-        category: 'Cleaning',
-        city: 'Douala',
-        commune: 'Bonaberi',
-        address: '123 Main Street',
-        jobDate: Timestamp.fromDate(new Date('2026-03-10')),
-        startTime: '09:00',
-        endTime: '13:00',
-        paymentType: 'fixed',
-        price: 50000,
-        workersNeeded: 1,
-        contactPhone: '+237678123456',
-        status: 'ACTIVE',
-      },
-      {
-        userId: userId,
-        title: 'Garden Maintenance',
-        description: 'Regular garden maintenance, including mowing, weeding, and pruning for a small garden.',
-        category: 'Gardening',
-        city: 'Yaounde',
-        commune: 'Bastos',
-        jobDate: Timestamp.fromDate(new Date('2026-03-12')),
-        startTime: '10:00',
-        endTime: '16:00',
-        paymentType: 'day',
-        price: 25000,
-        workersNeeded: 1,
-        contactPhone: '+237699123456',
-        status: 'ACTIVE',
-      },
-      {
-        userId: userId,
-        title: 'Plumbing Repair',
-        description: 'Leaky faucet in the kitchen needs urgent repair. Flexible on timing.',
-        category: 'Repairs',
-        city: 'Douala',
-        commune: 'Bonapriso',
-        address: '456 Oak Avenue',
-        jobDate: Timestamp.fromDate(new Date('2026-03-15')),
-        startTime: '14:00',
-        endTime: '15:00',
-        paymentType: 'hour',
-        price: 15000,
-        workersNeeded: 1,
-        contactPhone: '+237680123456',
-        status: 'PENDING_ADMIN_APPROVAL', // This one will not show up until approved
-      },
-      {
-        userId: userId,
-        title: 'Babysitter for Evening',
-        description: 'Looking for a reliable babysitter for two children (ages 3 and 5) on Saturday evening.',
-        category: 'Childcare',
-        city: 'Yaounde',
-        commune: 'Nlongkak',
-        jobDate: Timestamp.fromDate(new Date('2026-03-16')),
-        startTime: '19:00',
-        endTime: '23:00',
-        paymentType: 'hour',
-        price: 5000,
-        workersNeeded: 1,
-        contactPhone: '+237677112233',
-        status: 'ACTIVE',
-      },
-    ];
 
-    for (const offerData of sampleOffers) {
-      const offerToCreate: Omit<Offer, 'id' | 'createdAt' | 'updatedAt' | 'status'> = {
-        userId: offerData.userId,
-        title: offerData.title,
-        description: offerData.description,
-        category: offerData.category,
-        city: offerData.city,
-        commune: offerData.commune,
-        address: offerData.address,
-        jobDate: offerData.jobDate,
-        startTime: offerData.startTime,
-        endTime: offerData.endTime,
-        paymentType: offerData.paymentType,
-        price: offerData.price,
-        workersNeeded: offerData.workersNeeded,
-        contactPhone: offerData.contactPhone,
-      };
-      // Explicitly set status and timestamps for seeding
-      const finalOffer: Omit<Offer, 'id'> = {
-        ...offerToCreate,
-        status: offerData.status,
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-      };
-      await addDoc(this.offersCollection, finalOffer);
-    }
-    console.log('Sample offers seeded successfully!');
-  }
 }
